@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TGSRTC Bus Tracker — Live Bus Tracking & Routes</title>
+    <meta name="description" content="Track TGSRTC buses in real-time. View live locations, upcoming arrivals, routes, and schedules for Telangana State Road Transport Corporation buses.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Loader -->
+    <div id="app-loader">
+        <div class="loader-content">
+            <div class="loader-bus-icon">
+                <svg viewBox="0 0 64 64" fill="none"><rect x="8" y="12" width="48" height="36" rx="8" fill="#FF6B35"/><rect x="12" y="16" width="16" height="12" rx="3" fill="#fff" opacity="0.9"/><rect x="36" y="16" width="16" height="12" rx="3" fill="#fff" opacity="0.9"/><circle cx="20" cy="52" r="5" fill="#2D3748" stroke="#FF6B35" stroke-width="2"/><circle cx="44" cy="52" r="5" fill="#2D3748" stroke="#FF6B35" stroke-width="2"/><rect x="14" y="34" width="8" height="4" rx="2" fill="#FFD93D"/><rect x="42" y="34" width="8" height="4" rx="2" fill="#FFD93D"/></svg>
+            </div>
+            <h2 data-i18n="appName">TGSRTC Bus Tracker</h2>
+            <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+            <p data-i18n="loading">Loading live bus data...</p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header id="main-header">
+        <div class="header-inner">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 40 40" fill="none"><rect x="4" y="6" width="32" height="24" rx="6" fill="#FF6B35"/><rect x="7" y="9" width="10" height="8" rx="2" fill="#fff" opacity="0.9"/><rect x="23" y="9" width="10" height="8" rx="2" fill="#fff" opacity="0.9"/><circle cx="13" cy="33" r="3" fill="#2D3748" stroke="#FF6B35" stroke-width="1.5"/><circle cx="27" cy="33" r="3" fill="#2D3748" stroke="#FF6B35" stroke-width="1.5"/></svg>
+                </div>
+                <div class="logo-text">
+                    <h1>TGSRTC <span data-i18n="appNameSuffix">Bus Tracker</span></h1>
+                    <p class="tagline" data-i18n="tagline">Telangana State Road Transport Corporation</p>
+                </div>
+            </div>
+            <nav id="main-nav">
+                <button class="nav-btn active" data-section="dashboard" id="nav-dashboard">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                    <span data-i18n="dashboard">Dashboard</span>
+                </button>
+                <button class="nav-btn" data-section="live-map" id="nav-live-map">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>
+                    <span data-i18n="liveMap">Live Map</span>
+                </button>
+                <button class="nav-btn" data-section="routes" id="nav-routes">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l4-4 4 4 4-8 6 8"/></svg>
+                    <span data-i18n="routes">Routes</span>
+                </button>
+                <button class="nav-btn" data-section="arrivals" id="nav-arrivals">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    <span data-i18n="arrivals">Arrivals</span>
+                </button>
+                <button class="nav-btn" data-section="booking" id="nav-booking">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7a2 2 0 0 0-2-2H5z"/></svg>
+                    <span data-i18n="bookTickets">Book Tickets</span>
+                </button>
+            </nav>
+            <div class="header-actions">
+                <div class="live-indicator" id="live-indicator">
+                    <span class="live-dot"></span>
+                    <span data-i18n="live">LIVE</span>
+                </div>
+                <div class="lang-selector-wrapper">
+                    <select id="lang-selector" class="lang-selector">
+                        <option value="en">English</option>
+                        <option value="te">తెలుగు</option>
+                        <option value="hi">हिन्दी</option>
+                    </select>
+                </div>
+                <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content">
+
+        <!-- ============ DASHBOARD SECTION ============ -->
+        <section id="section-dashboard" class="content-section active">
+            <!-- Stats Bar -->
+            <div class="stats-bar">
+                <div class="stat-card" id="stat-active-buses">
+                    <div class="stat-icon buses-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="3"/><circle cx="8" cy="20" r="2"/><circle cx="16" cy="20" r="2"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="active-bus-count">0</span>
+                        <span class="stat-label" data-i18n="activeBuses">Active Buses</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="stat-total-routes">
+                    <div class="stat-icon routes-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l4-4 4 4 4-8 6 8"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="total-route-count">0</span>
+                        <span class="stat-label" data-i18n="totalRoutes">Total Routes</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="stat-on-time">
+                    <div class="stat-icon ontime-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="on-time-percent">0%</span>
+                        <span class="stat-label" data-i18n="onTime">On Time</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="stat-passengers">
+                    <div class="stat-icon passengers-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="passenger-count">0</span>
+                        <span class="stat-label" data-i18n="passengersToday">Passengers Today</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- Mini Map -->
+                <div class="dash-card map-preview-card">
+                    <div class="card-header">
+                        <h3 data-i18n="liveBusMap">🗺️ Live Bus Map</h3>
+                        <button class="card-action-btn" id="expand-map-btn" data-i18n="expand">Expand →</button>
+                    </div>
+                    <div id="mini-map" class="mini-map-container"></div>
+                </div>
+
+                <!-- Upcoming Arrivals -->
+                <div class="dash-card upcoming-card">
+                    <div class="card-header">
+                        <h3 data-i18n="nextArrivals">🕐 Next Arrivals</h3>
+                        <button class="card-action-btn" id="expand-arrivals-btn" data-i18n="viewAll">View All →</button>
+                    </div>
+                    <div id="dash-arrivals-list" class="arrivals-mini-list"></div>
+                </div>
+
+                <!-- Quick Search -->
+                <div class="dash-card search-card">
+                    <div class="card-header">
+                        <h3 data-i18n="quickSearch">🔍 Quick Search</h3>
+                    </div>
+                    <div class="quick-search-box">
+                        <input type="text" id="quick-search-input" placeholder="Search bus number, route, or stop..." autocomplete="off">
+                        <div id="quick-search-results" class="quick-search-results"></div>
+                    </div>
+                    <div class="popular-routes">
+                        <h4 data-i18n="popularRoutes">Popular Routes</h4>
+                        <div id="popular-routes-grid" class="popular-routes-grid"></div>
+                    </div>
+                </div>
+
+                <!-- Active Alerts -->
+                <div class="dash-card alerts-card">
+                    <div class="card-header">
+                        <h3 data-i18n="serviceAlerts">⚠️ Service Alerts</h3>
+                    </div>
+                    <div id="alerts-list" class="alerts-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ LIVE MAP SECTION ============ -->
+        <section id="section-live-map" class="content-section">
+            <div class="map-section-layout">
+                <div class="map-sidebar">
+                    <div class="sidebar-search">
+                        <input type="text" id="map-search-input" placeholder="Search buses or stops...">
+                    </div>
+                    <div class="bus-filter-chips">
+                        <button class="filter-chip active" data-type="all" id="filter-all">All</button>
+                        <button class="filter-chip" data-type="express" id="filter-express">Express</button>
+                        <button class="filter-chip" data-type="ordinary" id="filter-ordinary">Ordinary</button>
+                        <button class="filter-chip" data-type="metro" id="filter-metro">Metro Luxury</button>
+                        <button class="filter-chip" data-type="ac" id="filter-ac">AC</button>
+                    </div>
+                    <div id="map-bus-list" class="map-bus-list"></div>
+                </div>
+                <div class="map-main">
+                    <div id="live-map-container" class="live-map-container"></div>
+                    <div class="map-overlay-info" id="map-overlay-info" style="display:none;">
+                        <button class="close-overlay" id="close-map-overlay">✕</button>
+                        <div id="map-overlay-content"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ ROUTES SECTION ============ -->
+        <section id="section-routes" class="content-section">
+            <div class="routes-header">
+                <h2>🚌 TGSRTC Bus Routes</h2>
+                <div class="routes-search-bar">
+                    <input type="text" id="routes-search-input" placeholder="Search by route number, origin, or destination...">
+                </div>
+                <div class="route-type-filters">
+                    <button class="route-filter-btn active" data-rtype="all" id="route-filter-all">All Routes</button>
+                    <button class="route-filter-btn" data-rtype="city" id="route-filter-city">City</button>
+                    <button class="route-filter-btn" data-rtype="suburban" id="route-filter-suburban">Suburban</button>
+                    <button class="route-filter-btn" data-rtype="intercity" id="route-filter-intercity">Intercity</button>
+                </div>
+            </div>
+            <div id="routes-list" class="routes-list"></div>
+            <div id="route-detail-panel" class="route-detail-panel" style="display:none;">
+                <button class="back-btn" id="route-back-btn">← Back to Routes</button>
+                <div id="route-detail-content"></div>
+                <div id="route-map-container" class="route-map-container"></div>
+            </div>
+        </section>
+
+        <!-- ============ ARRIVALS SECTION ============ -->
+        <section id="section-arrivals" class="content-section">
+            <div class="arrivals-header">
+                <h2>🕐 Upcoming Bus Arrivals</h2>
+                <div class="stop-selector">
+                    <label for="stop-select">Select Bus Stop:</label>
+                    <select id="stop-select"></select>
+                </div>
+            </div>
+            <div id="arrivals-board" class="arrivals-board"></div>
+        </section>
+        <!-- ============ BOOKING SECTION ============ -->
+        <section id="section-booking" class="content-section">
+            <!-- Step 1: Search -->
+            <div id="booking-step-search" class="booking-step active">
+                <div class="booking-hero">
+                    <div class="booking-hero-content">
+                        <h2 data-i18n="bookTicketsHero">🎫 Book Your TGSRTC Bus Ticket</h2>
+                        <p data-i18n="bookTicketsSub">Search, compare & book — with free cancellation up to 3 days before travel</p>
+                    </div>
+                </div>
+                <div class="booking-search-card">
+                    <div class="booking-search-grid">
+                        <div class="bs-field">
+                            <label for="booking-from" data-i18n="from">From</label>
+                            <select id="booking-from"></select>
+                        </div>
+                        <button class="swap-btn" id="swap-stops-btn" aria-label="Swap stops">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16l-4-4 4-4"/><path d="M17 8l4 4-4 4"/><path d="M3 12h18"/></svg>
+                        </button>
+                        <div class="bs-field">
+                            <label for="booking-to" data-i18n="to">To</label>
+                            <select id="booking-to"></select>
+                        </div>
+                        <div class="bs-field">
+                            <label for="booking-date" data-i18n="dateOfJourney">Date of Journey</label>
+                            <input type="date" id="booking-date">
+                        </div>
+                        <div class="bs-field">
+                            <label for="booking-passengers" data-i18n="passengers">Passengers</label>
+                            <select id="booking-passengers">
+                                <option value="1">1 Passenger</option>
+                                <option value="2">2 Passengers</option>
+                                <option value="3">3 Passengers</option>
+                                <option value="4">4 Passengers</option>
+                                <option value="5">5 Passengers</option>
+                                <option value="6">6 Passengers</option>
+                            </select>
+                        </div>
+                        <button class="booking-search-btn" id="search-buses-btn" data-i18n="searchBuses">🔍 Search Buses</button>
+                    </div>
+                    <div class="booking-policies">
+                        <div class="policy-badge free-cancel" data-i18n="freeCancellation">✅ Free Cancellation up to 3 days before journey</div>
+                        <div class="policy-badge tatkal-badge" data-i18n="tatkalAvailable">⚡ Tatkal available on select intercity routes</div>
+                        <div class="policy-badge" data-i18n="securePayment">🔒 Secure Payment</div>
+                    </div>
+                </div>
+
+                <!-- Bus Results -->
+                <div id="bus-results-container" style="display:none;">
+                    <div class="results-header">
+                        <h3 id="results-title"></h3>
+                        <div class="results-filters">
+                            <button class="result-filter active" data-btype="all" id="bf-all">All</button>
+                            <button class="result-filter" data-btype="ordinary" id="bf-ordinary">Ordinary</button>
+                            <button class="result-filter" data-btype="express" id="bf-express">Express</button>
+                            <button class="result-filter" data-btype="ac" id="bf-ac">AC</button>
+                            <button class="result-filter" data-btype="metro" id="bf-metro">Metro Luxury</button>
+                        </div>
+                    </div>
+                    <div id="bus-results-list" class="bus-results-list"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: Seat Selection -->
+            <div id="booking-step-seats" class="booking-step">
+                <button class="back-btn" id="seats-back-btn" data-i18n="backToResults">← Back to Results</button>
+                <div class="seat-selection-layout">
+                    <div class="seat-bus-info" id="seat-bus-info"></div>
+                    <div class="seat-map-section">
+                        <h3 data-i18n="selectSeats">Select Your Seats</h3>
+                        <div class="seat-legend">
+                            <span class="legend-item"><span class="seat-demo available"></span> Available</span>
+                            <span class="legend-item"><span class="seat-demo selected"></span> Selected</span>
+                            <span class="legend-item"><span class="seat-demo booked"></span> Booked</span>
+                            <span class="legend-item"><span class="seat-demo ladies"></span> Ladies</span>
+                        </div>
+                        <div class="seat-grid-container">
+                            <div class="seat-driver">🚌 Driver</div>
+                            <div id="seat-grid" class="seat-grid"></div>
+                        </div>
+                    </div>
+                    <div class="booking-summary-panel" id="booking-summary-panel">
+                        <h3>Booking Summary</h3>
+                        <div id="booking-summary-content"></div>
+                        <button class="proceed-btn" id="proceed-to-payment" disabled>Proceed to Book →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Passenger Details & Confirmation -->
+            <div id="booking-step-confirm" class="booking-step">
+                <button class="back-btn" id="confirm-back-btn" data-i18n="backToSeats">← Back to Seats</button>
+                <div class="confirm-layout">
+                    <div class="passenger-form-section">
+                        <h3>👤 Passenger Details</h3>
+                        <div id="passenger-forms"></div>
+                    </div>
+                    <div class="payment-section">
+                        <h3>💳 Payment Summary</h3>
+                        <div id="payment-summary"></div>
+                        <div class="cancellation-policy-box">
+                            <h4>📋 Cancellation Policy</h4>
+                            <ul>
+                                <li class="free">✅ <strong>Free cancellation</strong> up to 3 days before journey</li>
+                                <li>⚠️ 25% charge if cancelled 1-3 days before</li>
+                                <li>❌ 50% charge if cancelled within 24 hours</li>
+                                <li>🚫 No refund after departure</li>
+                            </ul>
+                        </div>
+                        <button class="confirm-booking-btn" id="confirm-booking-btn">🔒 Confirm & Pay</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Booking Success Modal -->
+        <div id="booking-success-modal" class="booking-modal" style="display:none;">
+            <div class="modal-backdrop" id="modal-backdrop"></div>
+            <div class="modal-content">
+                <div class="success-animation">
+                    <div class="success-circle">
+                        <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" fill="none" stroke="#22C55E" stroke-width="2"/><path fill="none" stroke="#22C55E" stroke-width="3" d="M14 27l7 7 16-16"/></svg>
+                    </div>
+                </div>
+                <h2>Booking Confirmed! 🎉</h2>
+                <p class="modal-subtitle">Your ticket has been booked successfully</p>
+                <div id="ticket-details" class="ticket-details"></div>
+                <div class="modal-actions">
+                    <button class="modal-btn primary" id="download-ticket-btn">📥 Download Ticket</button>
+                    <button class="modal-btn secondary" id="close-modal-btn">Done</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="main-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <p>TGSRTC Bus Tracker</p>
+                <span>Telangana State Road Transport Corporation</span>
+            </div>
+            <div class="footer-links">
+                <a href="#" data-i18n="about">About</a>
+                <a href="#" data-i18n="contact">Contact</a>
+                <a href="#" data-i18n="help">Help</a>
+                <a href="#" data-i18n="privacy">Privacy</a>
+            </div>
+            <p class="footer-copy" data-i18n="footerCopy">© 2026 TGSRTC Bus Tracker. Simulated data for demonstration.</p>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="data.js"></script>
+    <script src="translations.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
